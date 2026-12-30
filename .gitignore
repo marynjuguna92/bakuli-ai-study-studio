@@ -1,0 +1,50 @@
+
+.DS_Store
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+/secrets/
+
+# Python environments and caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Dependencies
+node_modules/
+
+# Local data and learner materials
+/data/
+/uploads/
+/logs/
+/backups/
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Internal project resources
+/PROJECT_INSTRUCTIONS.md
+/skills/
+/docs/DECISION_LOG.md
+/docs/SESSION_LOG_TEMPLATE.md
+/docs/BRAND_REVIEW.md
+/docs/DELIVERY_STATUS.md
+/docs/submission_2027/
+/private/
+
+# Editor configuration
+.vscode/
+.idea/

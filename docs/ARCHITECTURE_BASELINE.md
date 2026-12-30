@@ -1,0 +1,93 @@
+# Bakuli AI Study Studio — Architecture Baseline
+
+## Confirmed
+- Web interface.
+- Cloud hosting direction.
+- LangGraph orchestration.
+- Provider-flexible LLM approach.
+- Uploaded materials, notes and research as knowledge sources.
+- MCP strategy includes both client and server capabilities.
+- Controlled autonomy with human oversight.
+
+## Proposed logical architecture
+```text
+Learner
+  |
+  v
+Bakuli AI Study Studio Web UI
+  |
+  v
+Application/API layer
+  |
+  +--> Identity / session boundary
+  |
+  +--> Knowledge ingestion
+  |      +--> file validation
+  |      +--> text extraction / chunking
+  |      +--> embeddings / indexing
+  |
+  +--> LangGraph workflow (Mariposa)
+         +--> understand learner request
+         +--> retrieve relevant knowledge
+         +--> formulate grounded explanation
+         +--> create assessment
+         +--> evaluate learner response
+         +--> recommend next activity
+         +--> approval gate for consequential actions
+         |
+         +--> LLM provider adapter
+         +--> MCP client / approved MCP tools
+         +--> activity and audit events
+  |
+  +--> Data layer
+         +--> learner/session data
+         +--> source metadata and retrieval index
+         +--> progress and evaluation records
+```
+
+## Design boundaries
+- Keep UI, orchestration, model-provider integration, retrieval and tool adapters separate.
+- Do not let the model directly access arbitrary files, secrets or unrestricted network tools.
+- Define schemas for tool inputs and outputs.
+- Validate tool arguments before execution.
+- Keep a record of which source passages informed a learning response.
+- Make agent state and stop conditions explicit.
+- Separate user-visible learning history from security/audit events.
+- Use per-user access checks before retrieving or writing learner data.
+
+## Technology choices: confirmed vs proposed
+| Component | Status |
+|---|---|
+| LangGraph | Confirmed |
+| MCP client and server direction | Confirmed |
+| Web UI | Confirmed |
+| Cloud hosting | Confirmed direction |
+| Provider-agnostic LLM adapter | Confirmed requirement |
+| Python backend | Proposed; confirm in implementation |
+| HTML/CSS/JavaScript frontend | Preferred working approach; confirm project setup |
+| PostgreSQL | Candidate, not yet confirmed |
+| Vector database / vector extension | Candidate, not yet confirmed |
+| Specific cloud host | Open |
+| Specific embedding model | Open |
+| Authentication provider | Open |
+
+## Offline-first architecture considerations
+Design future interfaces so that content and progress can be cached and synchronised later:
+- stable IDs for learning objects and activities;
+- explicit `updated_at` / version metadata;
+- sync queue and retry semantics;
+- conflict-resolution policy;
+- local encrypted storage where appropriate;
+- clear user consent for sync;
+- avoid coupling core learning logic to a permanently available remote service.
+
+Do not build this full subsystem in the championship sprint. Avoid architecture choices that make it unnecessarily impossible later.
+
+## Security and privacy baseline
+- Keep secrets in environment variables or a secrets manager, never in source control.
+- Validate uploads and restrict file types and sizes.
+- Treat uploaded content and retrieved text as untrusted data, not system instructions.
+- Prevent prompt injection from retrieved documents from changing tool permissions or system rules.
+- Apply least privilege to MCP tools.
+- Require approval before external writes or other consequential actions.
+- Do not log raw sensitive document contents unnecessarily.

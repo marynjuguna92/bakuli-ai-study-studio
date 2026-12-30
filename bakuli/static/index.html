@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f4ed">
+<title>Bakuli AI Study Studio · Learning space</title>
+<link rel="stylesheet" href="/static/style.css?v=recall2">
+<script src="/static/memory.js?v=notes1" defer></script>
+<script src="/static/app.js?v=recall2" defer></script>
+<script src="/static/notes.js?v=recall2" defer></script>
+<script src="/static/workspace-memory.js?v=recall1" defer></script>
+<script src="/static/discovery.js?v=1" defer></script>
+<script src="/static/recall.js?v=recall3" defer></script>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">✿</span>
+      <div><strong>Bakuli AI Study Studio</strong><small>Learning space</small></div>
+    </div>
+    <nav aria-label="Workspace navigation">
+      <p class="nav-label">WORKSPACE</p>
+      <button class="nav-item active" data-view="studio" aria-current="page"><span>◈</span> Study studio</button>
+      <button class="nav-item" data-view="library"><span>▤</span> My library <small id="library-count">0</small></button>
+      <button class="nav-item" data-view="progress"><span>◷</span> My progress</button>
+    </nav>
+    <div class="sidebar-note"><span class="note-icon">✦</span><div><strong>On this device</strong><p>Library and progress stay in this browser. Server sessions expire after 24 hours.</p></div></div>
+  </aside>
+  <main class="workspace">
+    <div class="topbar"><span>Learning space <b>/</b> <span id="view-label">Study studio</span></span><span class="device-pill">◉ Local workspace</span></div>
+    <div class="content">
+      <section id="studio-view" class="view">
+        <div class="hero">
+          <div class="hero-copy"><p class="eyebrow">YOUR STUDY STUDIO</p>
+            <h1>Learn with Mariposa</h1>
+            <p>Bring your study materials, explore an idea and build understanding at your own pace.</p>
+          </div>
+          <svg class="hero-art" viewBox="0 0 230 160" aria-hidden="true">
+            <defs><linearGradient id="wing" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#b990d0"/><stop offset="1" stop-color="#765496"/></linearGradient></defs>
+            <circle cx="124" cy="79" r="64" fill="#f8e9dc" opacity=".7"/>
+            <g transform="translate(120 78) rotate(-15)" fill="url(#wing)" stroke="#71508b" stroke-width="1.5">
+              <path d="M0 0 C-28 -60 -79 -67 -65 -24 C-56 -1 -26 4 0 0Z"/>
+              <path d="M0 0 C-47 -2 -62 19 -40 39 C-23 51 -5 23 0 0Z"/>
+              <path d="M0 0 C28 -60 79 -67 65 -24 C56 -1 26 4 0 0Z"/>
+              <path d="M0 0 C47 -2 62 19 40 39 C23 51 5 23 0 0Z"/>
+              <path d="M0 -8 L0 24 M0 -7 Q-5 -20 -12 -23 M0 -7 Q5 -20 12 -23" fill="none" stroke="#533968" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g fill="#9a72ab"><circle cx="25" cy="40" r="3"/><circle cx="195" cy="116" r="3"/><path d="M190 24 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z"/></g>
+          </svg>
+        </div>
+        <section id="continue-card" class="continue-card" hidden aria-label="Continue studying">
+          <div><p class="eyebrow">YOUR LEARNING MEMORY</p><h2 id="continue-title"></h2>
+            <p id="continue-detail" class="muted"></p></div>
+          <button id="continue-study" class="primary">Continue studying</button>
+        </section>
+        <div class="studio-grid" id="studio-grid">
+          <section class="surface source-card">
+            <p class="eyebrow">01 · MATERIAL</p><h2 id="source-title">Add a source</h2>
+            <div class="source-entry"><p class="muted">Upload notes or a PDF, add a web page, or start with a sample.</p>
+            <div class="source-tabs" role="group" aria-label="Source type">
+              <button class="source-tab active" data-source="file">File</button>
+              <button class="source-tab" data-source="url">Web URL</button>
+              <button class="source-tab" data-source="discover">Discover</button>
+            </div>
+            <div id="file-source">
+              
+              <label for="file">Text, PDF or image</label>
+              <input id="file" type="file" accept=".txt,.pdf,.png,.jpg,.jpeg">
+              <button id="upload" class="primary">Upload file</button>
+            </div>
+            <div id="url-source" hidden>
+              <label for="url">Web page URL</label><input id="url" type="url" placeholder="https://example.com/article">
+              <button id="addurl" class="primary">Add web page</button>
+            </div>
+            <div id="discover-source" hidden>
+              <p class="muted">Find study resources online. Review results before saving them.</p>
+              <form id="discover-form">
+                <label for="discover-topic">Study topic</label>
+                <input id="discover-topic" required minlength="3" maxlength="300" placeholder="e.g. neural networks">
+                <button class="primary" id="discover-search">Find resources</button>
+              </form>
+              <p id="discover-status" role="status" aria-live="polite"></p>
+              <div id="discover-results" class="discovery-results"></div>
+            </div>
+            <div class="divider"><span>or</span></div>
+            <button id="sample" class="soft">Try sample material</button></div>
+            <div id="upload-success" class="success" role="status" hidden>✓ File uploaded successfully</div>
+            <p id="material" class="material-status" aria-live="polite">No source added yet.</p>
+            <div class="document-actions">
+              <button id="open-document" class="soft" hidden>▤ View document in studio</button>
+              <button id="change-source" class="soft" hidden>Change source</button>
+            </div>
+          </section>
+          <section class="surface document-panel" id="document-panel" aria-label="Document viewer" hidden>
+            <div class="document-header">
+              <div><p class="eyebrow">READING DESK</p><h2 id="document-title">Study document</h2></div>
+              <button id="close-document" class="icon-button" aria-label="Close document viewer">×</button>
+            </div>
+            <div class="desk-tabs" role="group" aria-label="Reading desk view">
+              <button id="read-tab" class="desk-tab active" aria-pressed="true">▤ Document</button>
+              <button id="notes-tab" class="desk-tab" aria-pressed="false">✎ Notes <span id="notes-count">0</span></button>
+            </div>
+            <div class="document-toolbar" id="document-toolbar">
+              <span id="document-type" class="document-badge"></span>
+              <span id="document-original"></span>
+              <button id="toggle-document-format" class="text-button" hidden>Read extracted text</button>
+            </div>
+            <div id="document-content" class="document-content" tabindex="0" aria-label="Document content"></div>
+            <section id="notes-desk" hidden aria-label="Notes for this document">
+              <p class="muted">Notes are saved with this document in your browser.</p>
+              <form id="note-form">
+                <label for="note-title">Note title</label>
+                <input id="note-title" maxlength="100" placeholder="e.g. Key ideas">
+                <label for="note-body">Your notes</label>
+                <textarea id="note-body" maxlength="12000" required placeholder="Capture ideas, questions or examples..."></textarea>
+                <div class="note-actions">
+                  <button class="primary" id="save-note">Save note</button>
+                  <button type="button" class="soft" id="cancel-note" hidden>Cancel edit</button>
+                </div>
+              </form>
+              <p id="note-status" role="status" aria-live="polite"></p>
+              <div class="notes-heading"><h3>Saved notes</h3>
+                <button id="revise-notes" class="soft" disabled>Revise with Mariposa</button>
+              </div>
+              <div id="notes-list" class="notes-list"></div>
+            </section>
+          </section>
+          <section class="surface lesson-card">
+            <p class="eyebrow">02 · SESSION</p><h2>Explore a concept</h2>
+            <div id="revision-banner" class="revision-banner" hidden>
+              <span>✎ Revising your notes</span>
+              <button id="exit-revision" class="text-button">Return to document</button>
+            </div>
+            <form id="ask">
+              <label for="question">What would you like to understand?</label>
+              <textarea id="question" required placeholder="How does retrieval work?"></textarea>
+              <label for="goal">Learning goal</label>
+              <select id="goal"><option value="practice">Understand and practise</option>
+              <option value="recall">Active recall · answer in my own words</option>
+              <option value="explain">Get an explanation</option><option value="plan">Plan my next study activity</option></select>
+              <button id="askbutton" class="primary">Ask Mariposa <span aria-hidden="true">↗</span></button>
+              <p id="ask-status" role="status" aria-live="polite" class="muted"></p>
+            </form>
+            <section id="recall-panel" hidden aria-label="Active recall">
+              <h3>Active recall</h3>
+              <p class="muted">Explain the idea from memory before viewing the source ideas.</p>
+              <p id="recall-prompt"></p>
+              <form id="recall-form">
+                <label for="recall-answer">Your explanation</label>
+                <textarea id="recall-answer" minlength="10" maxlength="12000" required placeholder="Write what you remember…"></textarea>
+                <button class="primary" id="recall-submit">Compare with source</button>
+              </form>
+              <div id="recall-feedback" hidden>
+                <h4>Compare your explanation</h4><p id="recall-guidance" class="muted"></p>
+                <div id="recall-ideas"></div>
+                <p class="muted">How well could you explain it?</p>
+                <div class="note-actions">
+                  <button id="recall-understood" class="soft">I could explain it</button>
+                  <button id="recall-review" class="soft">I need more practice</button>
+                </div>
+                <p id="recall-status" role="status"></p>
+              </div>
+            </section>
+            <div id="lesson" hidden>
+              <h3>Explanation</h3><div id="explanation"></div>
+              <details class="source-details"><summary>View source passages</summary><div id="sources"></div></details>
+              <div id="quiz-area"><h3>Check your understanding</h3>
+                <form id="quiz"><p id="prompt"></p><div id="options"></div><button class="primary">Submit answer</button></form>
+              </div>
+              <div id="result" hidden><h3>Feedback</h3><p id="feedback" role="status" aria-live="polite"></p><h3>Next activity</h3><p id="next"></p></div>
+              <div id="plan-result" hidden><h3>Recommended activity</h3><p id="plan-next"></p><p id="plan-reason" class="muted"></p></div>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section id="library-view" class="view" hidden>
+        <p class="eyebrow">YOUR COLLECTION</p><h1>My library</h1>
+        <p class="muted">Study materials saved in this browser. Open one to continue learning.</p>
+        <div id="library-list" class="collection"></div>
+      </section>
+      <section id="progress-view" class="view" hidden>
+        <p class="eyebrow">YOUR LEARNING RECORD</p><h1>My progress</h1>
+        <p class="muted">A record of your study sessions on this device.</p>
+        <div id="progress-stats" class="stats"></div>
+        <h2>Recent sessions</h2><div id="progress-list" class="collection"></div>
+      </section>
+      <p id="error" role="alert"></p>
+      <p id="memory-warning" class="warning" role="status" hidden></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>
