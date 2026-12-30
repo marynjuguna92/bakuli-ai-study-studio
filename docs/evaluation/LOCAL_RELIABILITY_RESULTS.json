@@ -1,0 +1,156 @@
+{
+  "passed": 10,
+  "total": 10,
+  "task_pass_rate_percent": 100.0,
+  "scope": "Local app, real stdio MCP, deterministic source-based mode, synthetic study excerpts",
+  "results": [
+    {
+      "id": "01",
+      "task": "Explain retrieval",
+      "pass": true,
+      "checks": {
+        "request_completed": true,
+        "source_returned": true,
+        "explanation_present": true,
+        "retrieval_tool_used": true
+      },
+      "error": "",
+      "seconds": 0.74
+    },
+    {
+      "id": "02",
+      "task": "Explain spaced practice",
+      "pass": true,
+      "checks": {
+        "request_completed": true,
+        "source_returned": true,
+        "explanation_present": true,
+        "retrieval_tool_used": true
+      },
+      "error": "",
+      "seconds": 0.67
+    },
+    {
+      "id": "03",
+      "task": "Explain osmosis",
+      "pass": true,
+      "checks": {
+        "request_completed": true,
+        "source_returned": true,
+        "explanation_present": true,
+        "retrieval_tool_used": true
+      },
+      "error": "",
+      "seconds": 0.61
+    },
+    {
+      "id": "04",
+      "task": "Plan revision",
+      "pass": true,
+      "checks": {
+        "request_completed": true,
+        "source_returned": true,
+        "explanation_present": true,
+        "retrieval_tool_used": true,
+        "recommendation_present": true,
+        "recommendation_tool_used": true
+      },
+      "error": "",
+      "seconds": 1.31
+    },
+    {
+      "id": "05",
+      "task": "Practice correct",
+      "pass": true,
+      "checks": {
+        "request_completed": true,
+        "source_returned": true,
+        "explanation_present": true,
+        "retrieval_tool_used": true,
+        "assessment_generated": true,
+        "assessment_tool_used": true,
+        "supported_option_present": true,
+        "answer_completed": true,
+        "feedback_matches": true,
+        "next_activity_present": true
+      },
+      "error": "",
+      "seconds": 2.01
+    },
+    {
+      "id": "06",
+      "task": "Practice incorrect",
+      "pass": true,
+      "checks": {
+        "request_completed": true,
+        "source_returned": true,
+        "explanation_present": true,
+        "retrieval_tool_used": true,
+        "assessment_generated": true,
+        "assessment_tool_used": true,
+        "supported_option_present": true,
+        "answer_completed": true,
+        "feedback_matches": true,
+        "next_activity_present": true,
+        "review_retrieved": true
+      },
+      "error": "",
+      "seconds": 2.58
+    },
+    {
+      "id": "07",
+      "task": "Practice osmosis",
+      "pass": true,
+      "checks": {
+        "request_completed": true,
+        "source_returned": true,
+        "explanation_present": true,
+        "retrieval_tool_used": true,
+        "assessment_generated": true,
+        "assessment_tool_used": true,
+        "supported_option_present": true,
+        "answer_completed": true,
+        "feedback_matches": true,
+        "next_activity_present": true
+      },
+      "error": "",
+      "seconds": 1.81
+    },
+    {
+      "id": "08",
+      "task": "Unrelated question",
+      "pass": true,
+      "checks": {
+        "no_unsupported_answer": true
+      },
+      "error": "",
+      "seconds": 0.64
+    },
+    {
+      "id": "09",
+      "task": "Active recall",
+      "pass": true,
+      "checks": {
+        "recall_started": true,
+        "comparison_returned": true
+      },
+      "error": "",
+      "seconds": 0.6
+    },
+    {
+      "id": "10",
+      "task": "Plan with prior progress",
+      "pass": true,
+      "checks": {
+        "request_completed": true,
+        "source_returned": true,
+        "explanation_present": true,
+        "retrieval_tool_used": true,
+        "recommendation_present": true,
+        "recommendation_tool_used": true
+      },
+      "error": "",
+      "seconds": 1.17
+    }
+  ]
+}
