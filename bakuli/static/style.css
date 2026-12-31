@@ -144,3 +144,19 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600}
 .recall-idea small{color:var(--plum)}
 .recall-idea p{margin:4px 0}
 #ask-status:empty,#recall-status:empty{display:none}
+
+#quiz-error:empty{display:none}
+#processing:not(:empty){
+  position:fixed;z-index:20;bottom:calc(1rem + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:.75rem;width:max-content;max-width:calc(100% - 2rem);
+  padding:.8rem 1rem;border-radius:16px;background:#35243e;color:var(--paper);
+  box-shadow:0 4px 16px #35243e33;font-size:.94rem;pointer-events:none
+}
+#processing:not(:empty)::before{
+  content:"";flex:none;width:1rem;height:1rem;border:3px solid #e8c5b655;
+  border-top-color:#e8c5b6;border-radius:50%
+}
+@media (prefers-reduced-motion:no-preference){
+  #processing:not(:empty)::before{animation:mariposa-spin 1s linear infinite}
+}
+@keyframes mariposa-spin{to{transform:rotate(1turn)}}

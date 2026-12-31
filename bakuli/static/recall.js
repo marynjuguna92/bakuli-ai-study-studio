@@ -25,30 +25,25 @@ async function startActiveRecall(question) {
   el('recall-panel').hidden=false;
   el('recall-answer').focus();
 }
-el('recall-form').onsubmit=async event=>{
-  event.preventDefault();
+el('recall-form').onsubmit=agentSubmit('compare', 'recall-status', async ()=>{
   if (!recallSession) return;
   const answer=el('recall-answer').value.trim();
   if (answer.length<10) { el('recall-status').textContent='Write a little more first.'; return; }
-  el('recall-submit').disabled=true;
-  try {
-    const data=await request('/api/recall/answer',json({recall_id:recallSession.id,answer}));
-    el('recall-guidance').textContent=data.feedback;
-    const list=el('recall-ideas'); list.replaceChildren();
-    data.ideas.forEach(idea=>{
-      const card=document.createElement('div'); card.className='recall-idea';
-      const label=document.createElement('small');
-      label.textContent=idea.source_id+' · '+(idea.word_match ? 'Some shared wording' : 'Check this idea');
-      const text=document.createElement('p'); text.textContent=idea.text;
-      card.append(label,text); list.append(card);
-    });
-    recallSession.answer=answer;
-    el('recall-form').hidden=true;
-    el('recall-feedback').hidden=false;
-    el('recall-status').textContent='';
-  } catch (error) { el('recall-status').textContent=error.message; el('ask-status').textContent=error.message; }
-  finally { el('recall-submit').disabled=false; }
-};
+  const data=await request('/api/recall/answer',json({recall_id:recallSession.id,answer}));
+  el('recall-guidance').textContent=data.feedback;
+  const list=el('recall-ideas'); list.replaceChildren();
+  data.ideas.forEach(idea=>{
+    const card=document.createElement('div'); card.className='recall-idea';
+    const label=document.createElement('small');
+    label.textContent=idea.source_id+' · '+(idea.word_match ? 'Some shared wording' : 'Check this idea');
+    const text=document.createElement('p'); text.textContent=idea.text;
+    card.append(label,text); list.append(card);
+  });
+  recallSession.answer=answer;
+  el('recall-form').hidden=true;
+  el('recall-feedback').hidden=false;
+  el('recall-status').textContent='';
+});
 async function finishRecall(rating) {
   if (!recallSession || !recallSession.answer || recallSession.saved) return;
   const entry={id:recallSession.id,materialId:recallSession.materialId,

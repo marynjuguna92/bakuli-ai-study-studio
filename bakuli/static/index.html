@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f8f4ed">
 <title>Bakuli AI Study Studio · Learning space</title>
-<link rel="stylesheet" href="/static/style.css?v=recall2">
+<link rel="stylesheet" href="/static/style.css?v=processing1">
 <script src="/static/memory.js?v=notes1" defer></script>
-<script src="/static/app.js?v=recall2" defer></script>
+<script src="/static/app.js?v=processing1" defer></script>
 <script src="/static/notes.js?v=recall2" defer></script>
 <script src="/static/workspace-memory.js?v=recall1" defer></script>
 <script src="/static/discovery.js?v=1" defer></script>
-<script src="/static/recall.js?v=recall3" defer></script>
+<script src="/static/recall.js?v=processing1" defer></script>
 </head>
 <body>
+<div id="processing" role="status" aria-atomic="true"></div>
 <div class="app-shell">
   <aside class="sidebar">
     <div class="brand">
@@ -167,7 +168,7 @@
               <h3>Explanation</h3><div id="explanation"></div>
               <details class="source-details"><summary>View source passages</summary><div id="sources"></div></details>
               <div id="quiz-area"><h3>Check your understanding</h3>
-                <form id="quiz"><p id="prompt"></p><div id="options"></div><button class="primary">Submit answer</button></form>
+                <form id="quiz"><p id="prompt"></p><div id="options"></div><button class="primary">Submit answer</button><p id="quiz-error" class="warning" role="alert"></p></form>
               </div>
               <div id="result" hidden><h3>Feedback</h3><p id="feedback" role="status" aria-live="polite"></p><h3>Next activity</h3><p id="next"></p></div>
               <div id="plan-result" hidden><h3>Recommended activity</h3><p id="plan-next"></p><p id="plan-reason" class="muted"></p></div>

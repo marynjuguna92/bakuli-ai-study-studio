@@ -12,8 +12,13 @@ let revisionMode = false;
 
 async function request(path, options = {}) {
   el('error').textContent = '';
-  const response = await fetch(path, {method:'POST', ...options});
-  const data = await response.json();
+  let response, data;
+  try {
+    response = await fetch(path, {method:'POST', ...options});
+    data = await response.json();
+  } catch {
+    throw new Error('No readable response from the server. Check your connection and try again.');
+  }
   if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Please check your input.');
   return data;
 }
@@ -186,49 +191,75 @@ function renderSections(sections) {
     block.append(heading,paragraph,citation); el('explanation').append(block);
   });
 }
-el('ask').onsubmit = run(async () => {
-  el('ask-status').textContent='';
+const activityMessages = {
+  explain:'Preparing your explanation...',
+  practice:'Generating your practice question...',
+  plan:'Preparing your learning recommendation...',
+  recall:'Preparing your active recall prompt...',
+  answer:'Evaluating your answer...',
+  compare:'Comparing your answer with the source...'
+};
+let processing = false;
+function agentSubmit(activity, errorId, action) {
+  return run(async () => {
+    if (processing) return;
+    processing = true;
+    const status = el('processing');
+    const controls = document.querySelectorAll('#ask :enabled, #quiz :enabled, #recall-submit:enabled');
+    try {
+      el(errorId).textContent = '';
+      status.textContent = 'Mariposa · ' + activityMessages[activity || el('goal').value];
+      controls.forEach(control => { control.disabled = true; });
+      await action();
+    } catch (error) {
+      el(errorId).textContent = error.message;
+    } finally {
+      controls.forEach(control => { control.disabled = false; });
+      status.textContent = '';
+      processing = false;
+    }
+  });
+}
+
+el('ask').onsubmit = agentSubmit(null, 'ask-status', async () => {
   if (!materialId) {
     el('ask-status').textContent='Add a study source first, or choose Try sample material. Your question will be kept.';
     el('source-title').scrollIntoView({behavior:'smooth',block:'center'});
     return;
   }
-  el('askbutton').disabled = true;
+  el('quiz-error').textContent = '';
   const question=el('question').value, goal=el('goal').value;
+  closeActiveRecall();
+  if (goal==='recall') { await startActiveRecall(question); return; }
+  let prior={prior_attempts:0,prior_correct:0};
   try {
-    closeActiveRecall();
-    if (goal==='recall') { await startActiveRecall(question); return; }
-    let prior={prior_attempts:0,prior_correct:0};
-    try {
-      const records=await StudyMemory.all('lessons');
-      records.filter(l=>l.materialId===localMaterialId && Boolean(l.revisionMode)===revisionMode).forEach(l=>{
-        prior.prior_attempts+=l.attempts; prior.prior_correct+=l.correct;
-      });
-    } catch { warnMemory(); }
-    const data=await request('/api/learn',json({material_id:materialId,question,goal,...prior}));
-    lessonId=data.lesson_id;
-    renderSections(data.sections);
-    document.querySelector('.source-details').open=false;
-    el('sources').replaceChildren();
-    data.sources.forEach(source => {
-      const div=document.createElement('div');
-      div.textContent=source.id+' · '+source.title+(source.page ? ' · Page '+source.page : '')+' — '+source.text;
-      el('sources').append(div);
+    const records=await StudyMemory.all('lessons');
+    records.filter(l=>l.materialId===localMaterialId && Boolean(l.revisionMode)===revisionMode).forEach(l=>{
+      prior.prior_attempts+=l.attempts; prior.prior_correct+=l.correct;
     });
-    el('quiz-area').hidden=!data.quiz; el('quiz').hidden=false;
-    if (data.quiz) renderQuiz(data.quiz);
-    el('plan-result').hidden=!data.next_activity;
-    el('plan-next').textContent=data.next_activity || '';
-    el('plan-reason').textContent=data.recommendation_reason || '';
-    el('result').hidden=true; el('lesson').hidden=false;
-    currentLesson={id:lessonId,materialId:localMaterialId,materialTitle,question,goal,revisionMode,
-      date:new Date().toISOString(),attempts:0,correct:0,complete:!data.quiz,nextActivity:data.next_activity || ''};
-    await remember('lessons',currentLesson);
-  } catch (error) {
-    el('ask-status').textContent=error.message;
-  } finally { el('askbutton').disabled=false; }
+  } catch { warnMemory(); }
+  const data=await request('/api/learn',json({material_id:materialId,question,goal,...prior}));
+  lessonId=data.lesson_id;
+  renderSections(data.sections);
+  document.querySelector('.source-details').open=false;
+  el('sources').replaceChildren();
+  data.sources.forEach(source => {
+    const div=document.createElement('div');
+    div.textContent=source.id+' · '+source.title+(source.page ? ' · Page '+source.page : '')+' — '+source.text;
+    el('sources').append(div);
+  });
+  el('quiz-area').hidden=!data.quiz; el('quiz').hidden=false;
+  if (data.quiz) renderQuiz(data.quiz);
+  el('plan-result').hidden=!data.next_activity;
+  el('plan-next').textContent=data.next_activity || '';
+  el('plan-reason').textContent=data.recommendation_reason || '';
+  el('result').hidden=true; el('lesson').hidden=false;
+  currentLesson={id:lessonId,materialId:localMaterialId,materialTitle,question,goal,revisionMode,
+    date:new Date().toISOString(),attempts:0,correct:0,complete:!data.quiz,nextActivity:data.next_activity || ''};
+  await remember('lessons',currentLesson);
+
 });
-el('quiz').onsubmit = run(async () => {
+el('quiz').onsubmit = agentSubmit('answer', 'quiz-error', async () => {
   const selected=document.querySelector('input[name=answer]:checked');
   if (!selected) throw new Error('Choose an answer first.');
   const data=await request('/api/answer',json({lesson_id:lessonId,answer:Number(selected.value)}));
