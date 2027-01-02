@@ -7,9 +7,8 @@ let draftWrites = Promise.resolve();
 let noteLoadVersion = 0;
 let noteRecords = [];
 
-function noteStatus(message, error=false) {
-  el('note-status').textContent=message;
-  el('note-status').className=error ? 'warning' : 'note-status';
+function noteStatus(message, error=false, reveal=true) {
+  showNotice('note-status',message,error,reveal);
 }
 function queueDraftWrite() {
   if (!localMaterialId || !draftDirty) return draftWrites;
@@ -18,7 +17,7 @@ function queueDraftWrite() {
   draftDirty=false;
   draftWrites=draftWrites.catch(()=>{}).then(() => StudyMemory.put('drafts',
     {id,title,body,editingId,updatedAt:new Date().toISOString()})).then(()=>{
-      if (localMaterialId===id && deskView==='notes' && !draftDirty) noteStatus('Draft saved in this browser.');
+      if (localMaterialId===id && deskView==='notes' && !draftDirty) noteStatus('Draft saved in this browser.',false,false);
     }).catch(() => {
       if (localMaterialId===id) draftDirty=true;
       warnMemory();
@@ -31,7 +30,7 @@ async function flushNoteDraft() {
 }
 function scheduleDraft() {
   draftDirty=true;
-  noteStatus('Saving draft…');
+  noteStatus('Saving draft…',false,false);
   clearTimeout(draftTimer);
   draftTimer=setTimeout(queueDraftWrite,400);
 }
@@ -79,7 +78,7 @@ async function loadNotes() {
       editingNoteId=draft.editingId || null;
       el('note-title').value=draft.title || ''; el('note-body').value=draft.body || '';
       if (editingNoteId) { el('save-note').textContent='Update note'; el('cancel-note').hidden=false; }
-      noteStatus('Draft restored.');
+      noteStatus('Draft restored.',false,false);
     }
   } catch { warnMemory(); noteStatus('Notes could not be loaded.',true); }
 }
@@ -147,13 +146,16 @@ el('cancel-note').onclick=run(async()=>{
   resetEditor(); noteStatus('Edit cancelled.');
 });
 el('revise-notes').onclick=run(async()=>{
+  const current=studyContext();
   await flushNoteDraft();
-  if (!noteRecords.length || !currentDocument) return;
+  if (!current() || !noteRecords.length || !currentDocument) return;
   const text=noteRecords.map(n=>n.title+'\n'+n.body).join('\n\n');
   if (text.length>200000) throw new Error('These notes exceed the study material limit.');
   const data=await request('/api/materials/restore',json({
     title:currentDocument.title+' · Notes',text
   }));
+  if (!current()) return;
+  resetStudy();
   materialId=data.material_id; materialTitle=data.title; revisionMode=true;
   el('material').textContent='Revising notes · '+currentDocument.title;
   el('revision-banner').hidden=false; el('lesson').hidden=true;
@@ -164,10 +166,12 @@ el('revise-notes').onclick=run(async()=>{
   el('question').focus();
 });
 el('exit-revision').onclick=run(async()=>{
+  const current=studyContext();
   if (!currentDocument) return;
   const data=await request('/api/materials/restore',json({title:currentDocument.title,text:currentDocument.text}));
+  if (!current()) return;
+  resetStudy();
   materialId=data.material_id; materialTitle=currentDocument.title; revisionMode=false;
-  closeActiveRecall();
   selectWorkspaceMaterial(localMaterialId);
   el('material').textContent='Ready · '+currentDocument.title;
   el('revision-banner').hidden=true; el('lesson').hidden=true;

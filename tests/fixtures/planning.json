@@ -1,0 +1,13 @@
+[
+  ["no history",0,0,"","practice","Check"],
+  ["low",10,2,"","practice","Review"],
+  ["below",100,69,"","practice","Review"],
+  ["at",100,70,"","recall","Recall"],
+  ["above",100,71,"","recall","Recall"],
+  ["high",10,10,"","recall","Recall"],
+  ["request",0,0,"Needs more practice","practice","Review"],
+  ["high but unsure",10,10,"Needs more practice","practice","Review"],
+  ["low but confident",10,1,"Could explain it","practice","Check"],
+  ["invalid",1,1,"unsure","reject",""],
+  ["no evidence",1,1,"","reject",""]
+]

@@ -1,3 +1,49 @@
+# Mariposa | Championship agent card
+
+Mariposa helps self-directed learners study selected material. A learner chooses
+explanation, practice, planning or recall. LangGraph routes retrieval, assessment,
+review and recommendation through MCP. Discovery is separately requested.
+The learner decides whether to save resources, submit an answer, record a
+reflection or begin the suggested activity. The agent does not award academic
+grades or start recommended activities automatically.
+
+OpenAI can generate explanations, quizzes and contextual recall feedback.
+An installed Ollama model can handle recall instead. Evidence IDs are checked.
+Without a valid grade, Mariposa offers source-guided self-review. Direct excerpts
+are separate from AI explanations. Optional providers can receive learner text.
+Remote MCP may receive whole study materials. Do not upload confidential content.
+Costs depend on provider settings and actual usage. No live per-task cost was measured.
+
+**Championship configuration** — LangGraph coordinates local stdio MCP tools.
+Mariposa selects cited source excerpts, builds rule-based quizzes and recommends
+the next activity. Recall is ungraded self-review. OpenAI, Ollama, remote MCP
+and paid search are off. No model downloads or startup are needed. Live semantic
+evaluation is deferred until after submission. Web page import is disabled.
+Learners can search arXiv, open external links and save summaries. Search sends
+the topic to arXiv and may fall back to curated resources.
+
+## Current local evidence
+
+| Measure | Observed |
+| --- | --- |
+| Python 3.13.16 and 3.14.3 | 68/68 each including 27/27 security and privacy tests |
+| Node and headless Chrome | 3/3 functional tests and 14/14 browser workflows |
+| Scripted local workflows | 10/10 with local tools |
+| Planning | 11/11 decisions and 13/13 malformed MCP response rejections |
+| Grounding | 6/6 retrieval and 11/11 simulated quotation and claim checks |
+| Contextual recall | 9/9 offline self-reviews, 0/9 graded, accuracy undefined |
+
+The older hosted 10/10 run used the same scenario types. Do not aggregate
+these results. Live grading and generation quality remain unverified. Text
+checks can miss unsupported claims or reject valid paraphrases. The learner
+retains control of the next action. No validated learning gains or production
+readiness are claimed. Browser data can persist, server storage is temporary,
+accounts are absent and rate limits apply per process.
+
+[Methods](PHASE2_EVALUATION.md) · [Security](PILOT_SECURITY.md)
+
+<details><summary>Historical public version only. Earlier claims and instructions are superseded above.</summary>
+
 # Mariposa | AI Agent Card
 
 **Product:** BAKULI AI STUDY STUDIO  
@@ -237,3 +283,5 @@ BAKULI AI STUDY STUDIO follows an iterative approach to responsible AI developme
 ---
 
 BAKULI AI STUDY STUDIO | Developed by Mary Njuguna
+
+</details>

@@ -1,3 +1,82 @@
+.DS_Store
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+
+# Runtime data, including SQLite rollback journals and WAL sidecars
+/data/
+*.sqlite
+*.sqlite3
+*.db
+*.db3
+*.sqlite-*
+*.sqlite3-*
+*.db-*
+*.db3-*
+*.wal
+*.shm
+*.journal
+*.sqlite.*
+*.sqlite3.*
+*.db.*
+*.db3.*
+*.log
+
+# Local credentials and environment configuration
+*.env
+*.env.*
+.envrc
+*.secrets
+*.secrets.*
+credentials/
+*.credentials.json
+*.token
+*.p8
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+.credentials*
+credentials.*
+secrets.*
+service-account*.json
+service_account*.json
+client_secret*.json
+.netrc
+.npmrc
+.pypirc
+.aws/
+.ssh/
+secrets/
+id_rsa*
+id_ed25519*
+
+# Generated caches and local reports
+.cache/
+.coverage*
+htmlcov/
+.tox/
+.nox/
+.playwright/
+playwright-report/
+test-results/
+
+# Private working documents and championship preparation
+/docs/submission_*/
+/docs/BRAND_REVIEW.md
+/docs/DELIVERY_STATUS.md
+/private/
+
+# Retain public exclusions
 
 .DS_Store
 

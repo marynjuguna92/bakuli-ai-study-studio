@@ -1,5 +1,7 @@
 """Find study resources and explain their relevance to a learning topic."""
+import asyncio
 import html
+import json
 import os
 import re
 import xml.etree.ElementTree as ET
@@ -7,6 +9,7 @@ import xml.etree.ElementTree as ET
 import httpx
 from bs4 import BeautifulSoup
 
+from bakuli.public_web import bounded_body
 from bakuli.text import words
 
 ATOM = {"a": "http://www.w3.org/2005/Atom"}
@@ -77,30 +80,36 @@ def parse_arxiv(xml: str) -> list[dict]:
     return results
 
 
+async def _search(client, endpoint, params, headers=None):
+    # Callers supply fixed provider URLs. Never forward a search token to a redirect.
+    async with client.stream("GET", endpoint, params=params,
+                             headers={"Accept-Encoding": "identity", **(headers or {})}) as response:
+        response.raise_for_status()
+        return await bounded_body(response)
+
+
 async def discover_resources(topic: str) -> dict:
     terms = query_terms(topic)
     if not terms:
         raise ValueError("Enter a specific study topic.")
     key = os.environ.get("BRAVE_SEARCH_API_KEY")
     try:
-        async with httpx.AsyncClient(timeout=15, follow_redirects=True) as client:
+        async with asyncio.timeout(15), httpx.AsyncClient(timeout=15, follow_redirects=False) as client:
             if key:
-                response = await client.get("https://api.search.brave.com/res/v1/web/search",
+                payload = await _search(client, "https://api.search.brave.com/res/v1/web/search",
                                             params={"q": topic, "count": 15},
                                             headers={"X-Subscription-Token": key, "Accept": "application/json"})
-                response.raise_for_status()
                 resources = [{"title": clean_text(item.get("title", "")), "url": item.get("url", ""),
                               "summary": clean_text(item.get("description", "")), "authors": "",
                               "published": "", "source": "Web search result"}
-                             for item in response.json().get("web", {}).get("results", [])
+                             for item in json.loads(payload).get("web", {}).get("results", [])
                              if item.get("url", "").startswith(("https://", "http://"))]
             else:
-                response = await client.get("https://export.arxiv.org/api/query", params={
+                payload = await _search(client, "https://export.arxiv.org/api/query", params={
                     "search_query": " AND ".join("all:" + term for term in terms),
                     "start": 0, "max_results": 15, "sortBy": "relevance"})
-                response.raise_for_status()
-                resources = parse_arxiv(response.text)
-    except (httpx.HTTPError, ET.ParseError, ValueError):
+                resources = parse_arxiv(payload.decode("utf-8"))
+    except (httpx.HTTPError, TimeoutError, ET.ParseError, ValueError):
         return {"resources": rank_resources(CURATED, topic), "mode": "curated",
                 "notice": "Live search is unavailable. Showing matching curated resources instead."}
     return {"resources": rank_resources(resources, topic), "mode": "live",

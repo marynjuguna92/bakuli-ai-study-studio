@@ -31,7 +31,28 @@ const StudyMemory = (() => {
       transaction.onabort=()=>reject(transaction.error || new Error('Storage transaction ended.'));
     });
   }
+  // Check and insert in one transaction so simultaneous tabs cannot save two copies.
+  async function addMaterial(record) {
+    const db=await open('materials');
+    const normalize=text=>text.trim().replace(/\s+/g,' ');
+    const content=normalize(record.text);
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('materials','readwrite');
+      const table=tx.objectStore('materials');
+      const cursor=table.openCursor();
+      let duplicate=null;
+      cursor.onsuccess=()=>{
+        const row=cursor.result;
+        if (!row) table.add(record);
+        else if (normalize(row.value.text)===content) duplicate=row.value;
+        else row.continue();
+      };
+      tx.oncomplete=()=>resolve(duplicate);
+      tx.onabort=()=>reject(tx.error);
+    });
+  }
   return {
+    addMaterial,
     all: store=>run(store,'readonly',table=>table.getAll()),
     get: (store,id)=>run(store,'readonly',table=>table.get(id)),
     put: (store,value)=>run(store,'readwrite',table=>table.put(value)),

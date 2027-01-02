@@ -1,6 +1,8 @@
 """MCP server exposing AURA's learning tools."""
 from mcp.server.mcpserver import MCPServer
-from bakuli.text import words
+import re
+from bakuli.text import evidence_score
+from bakuli.grounding import relevant
 from bakuli.learning_tools import local_quiz
 from bakuli.discovery import discover_resources
 
@@ -16,9 +18,14 @@ async def search_study_resources(topic: str) -> dict:
 @server.tool()
 def retrieve_passages(question: str, passages: list[dict[str, str]]) -> list[dict[str, str]]:
     """Rank study passages by shared terms with the learner's question."""
-    query = words(question)
-    ranked = sorted(passages, key=lambda p: len(query & words(p["text"])), reverse=True)
-    return [p for p in ranked if query & words(p["text"])][:3]
+    scored = []
+    for passage in passages:
+        sentences = re.split(r"(?<=[.!?])\s+", passage["text"])
+        best = max(evidence_score(question, sentence) for sentence in sentences)
+        if best[0] and relevant(question, passage["text"]):
+            scored.append((best, passage))
+    scored.sort(key=lambda item: item[0], reverse=True)
+    return [passage for _, passage in scored[:3]]
 
 
 @server.tool()
@@ -30,23 +37,39 @@ def generate_assessment(question: str, sources: list[dict[str, str]]) -> dict:
 
 @server.tool()
 def recommend_activity(question: str, correct: bool | None, sources: list[dict[str, str]],
-                       prior_attempts: int = 0, prior_correct: int = 0) -> dict:
+                       prior_attempts: int = 0, prior_correct: int = 0, reflection: str = "") -> dict:
     """Recommend a study activity using the learner's question and assessment outcome."""
-    source = sources[0]["id"] if sources else "the study material"
-    if correct is None and prior_attempts:
-        if prior_correct / prior_attempts < 0.7:
-            return {"activity": f"Review {source}, then explain the concept in your own words.",
-                    "reason": f"You answered {prior_correct} of {prior_attempts} earlier questions correctly."}
-        return {"activity": "Apply the concept to a new example and explain how it works.",
-                "reason": f"You answered {prior_correct} of {prior_attempts} earlier questions correctly."}
+    if not sources:
+        raise ValueError("Choose relevant study material before planning.")
+    if reflection not in ("", "Could explain it", "Needs more practice"):
+        raise ValueError("Use a supported recall reflection.")
+    source = sources[0]["id"]
+    if correct is None:
+        score = f"You got {prior_correct} of {prior_attempts} quiz attempts right on this question."
+        if reflection == "Needs more practice" or (
+                not reflection and prior_attempts and prior_correct / prior_attempts < 0.7):
+            return {"activity": "Review and retry · 6 min", "goal": "practice",
+                    "reason": "You marked this question for more practice." if reflection else score,
+                    "steps": [f"Read {source} and find the sentence that answers your question.",
+                              "Explain that sentence in your own words, then try the quiz.",
+                              "If you miss an answer, compare it with the evidence before retrying."]}
+        if reflection == "Could explain it" or not prior_attempts:
+            return {"activity": "Check your understanding · 5 min", "goal": "practice",
+                    "reason": ("You felt you could explain this. Test that confidence with a quiz."
+                               if reflection else "There are no quiz results for this question yet."),
+                    "steps": ["Predict the answer before reading the explanation.",
+                              "Answer both quiz questions and check the feedback.",
+                              "Ask for a new plan to see what to work on next."]}
+        return {"activity": "Recall without notes · 4 min", "goal": "recall", "reason": score,
+                "steps": ["Answer from memory without looking at the document.",
+                          f"Compare your explanation with {source} and identify any missing detail.",
+                          "Rate your recall so the next plan can use your reflection."]}
     if correct is False:
         return {"activity": f"Review {source}, then explain the concept in your own words before retrying.",
                 "reason": "The last answer needs another review."}
     if correct is True:
         return {"activity": "Apply the concept to a new example and explain how it works.",
                 "reason": "The learner answered the concept question correctly."}
-    return {"activity": f"Read {source}, summarize the main idea, and test your understanding with an example.",
-            "reason": "No assessment result is available yet."}
 
 
 if __name__ == "__main__":

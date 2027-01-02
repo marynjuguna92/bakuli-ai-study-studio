@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-url-import="off" data-recall="self">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f8f4ed">
 <title>Bakuli AI Study Studio · Learning space</title>
-<link rel="stylesheet" href="/static/style.css?v=processing1">
-<script src="/static/memory.js?v=notes1" defer></script>
-<script src="/static/app.js?v=processing1" defer></script>
-<script src="/static/notes.js?v=recall2" defer></script>
+<link rel="stylesheet" href="/static/style.css?v=pilotprivacy1">
+<script src="/static/memory.js?v=notice4" defer></script>
+<script src="/static/app.js?v=jury1" defer></script>
+<script src="/static/notes.js?v=grounding1" defer></script>
 <script src="/static/workspace-memory.js?v=recall1" defer></script>
-<script src="/static/discovery.js?v=1" defer></script>
-<script src="/static/recall.js?v=processing1" defer></script>
+<script src="/static/discovery.js?v=jury1" defer></script>
+<script src="/static/recall.js?v=grounding1" defer></script>
 </head>
 <body>
 <div id="processing" role="status" aria-atomic="true"></div>
@@ -27,11 +27,13 @@
       <button class="nav-item" data-view="library"><span>▤</span> My library <small id="library-count">0</small></button>
       <button class="nav-item" data-view="progress"><span>◷</span> My progress</button>
     </nav>
-    <div class="sidebar-note"><span class="note-icon">✦</span><div><strong>On this device</strong><p>Library and progress stay in this browser. Server sessions expire after 24 hours.</p></div></div>
+    <div class="sidebar-note"><span class="note-icon">✦</span><div><strong>On this device</strong><p>This browser saves your library and progress. The server also processes study content. See Pilot privacy.</p></div></div>
   </aside>
   <main class="workspace">
-    <div class="topbar"><span>Learning space <b>/</b> <span id="view-label">Study studio</span></span><span class="device-pill">◉ Local workspace</span></div>
+    <div class="topbar"><span>Learning space <b>/</b> <span id="view-label">Study studio</span></span><span class="device-pill">◉ Browser workspace</span></div>
     <div class="content">
+      <p id="error" role="alert"></p>
+      <p id="memory-warning" class="warning" role="status" hidden></p>
       <section id="studio-view" class="view">
         <div class="hero">
           <div class="hero-copy"><p class="eyebrow">YOUR STUDY STUDIO</p>
@@ -51,6 +53,18 @@
             <g fill="#9a72ab"><circle cx="25" cy="40" r="3"/><circle cx="195" cy="116" r="3"/><path d="M190 24 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z"/></g>
           </svg>
         </div>
+        <aside class="pilot-privacy" aria-labelledby="privacy-title">
+          <h2 id="privacy-title">Pilot privacy</h2>
+          <p>Use non-sensitive material only. Avoid confidential documents, private links and personal details. AI and search providers may process your content.</p>
+          <details>
+            <summary>What we send, store and delete</summary>
+            <p><strong>AI and search.</strong> When enabled, OpenAI may receive questions, study excerpts (including notes) and written recall answers. A configured Ollama server can handle recall instead. Search providers may receive your topic. Opening a web source sends a request to that site.</p>
+            <p><strong>Remote tools.</strong> If the operator connects a remote MCP service, it can receive the full extracted study text, questions, search terms and progress used for recommendations.</p>
+            <p><strong>This browser.</strong> Files, extracted text, notes, drafts, answers and feedback can remain in this browser profile. Other people using the same profile may see them.</p>
+            <p><strong>Server sessions.</strong> The server temporarily stores study text, questions and learning activity. Sessions expire 24 hours after their last write. Cleanup runs periodically during later database access, so expired records can remain longer.</p>
+            <p><strong>Removal.</strong> Removing a library item clears its local copy, notes and drafts. Progress can remain until you remove it in My progress. Removal does not erase server sessions or copies held by external services.</p>
+          </details>
+        </aside>
         <section id="continue-card" class="continue-card" hidden aria-label="Continue studying">
           <div><p class="eyebrow">YOUR LEARNING MEMORY</p><h2 id="continue-title"></h2>
             <p id="continue-detail" class="muted"></p></div>
@@ -59,10 +73,14 @@
         <div class="studio-grid" id="studio-grid">
           <section class="surface source-card">
             <p class="eyebrow">01 · MATERIAL</p><h2 id="source-title">Add a source</h2>
-            <div class="source-entry"><p class="muted">Upload notes or a PDF, add a web page, or start with a sample.</p>
+            <p id="source-error" role="alert"></p>
+            <p id="duplicate" class="warning" role="alert" hidden></p>
+            <div id="upload-success" class="success" role="status" hidden>✓ File uploaded successfully</div>
+            <p id="material" class="material-status" aria-live="polite">No source added yet.</p>
+            <div class="source-entry"><p class="muted">Upload a file or try the sample. <span id="url-notice">Web page import is disabled for this pilot. Discover lets you save search summaries.</span></p>
             <div class="source-tabs" role="group" aria-label="Source type">
               <button class="source-tab active" data-source="file">File</button>
-              <button class="source-tab" data-source="url">Web URL</button>
+              <button class="source-tab" hidden data-source="url">Web URL</button>
               <button class="source-tab" data-source="discover">Discover</button>
             </div>
             <div id="file-source">
@@ -77,18 +95,16 @@
             </div>
             <div id="discover-source" hidden>
               <p class="muted">Find study resources online. Review results before saving them.</p>
+              <p id="discover-status" role="status" aria-live="polite"></p>
               <form id="discover-form">
                 <label for="discover-topic">Study topic</label>
                 <input id="discover-topic" required minlength="3" maxlength="300" placeholder="e.g. neural networks">
                 <button class="primary" id="discover-search">Find resources</button>
               </form>
-              <p id="discover-status" role="status" aria-live="polite"></p>
               <div id="discover-results" class="discovery-results"></div>
             </div>
             <div class="divider"><span>or</span></div>
             <button id="sample" class="soft">Try sample material</button></div>
-            <div id="upload-success" class="success" role="status" hidden>✓ File uploaded successfully</div>
-            <p id="material" class="material-status" aria-live="polite">No source added yet.</p>
             <div class="document-actions">
               <button id="open-document" class="soft" hidden>▤ View document in studio</button>
               <button id="change-source" class="soft" hidden>Change source</button>
@@ -111,6 +127,7 @@
             <div id="document-content" class="document-content" tabindex="0" aria-label="Document content"></div>
             <section id="notes-desk" hidden aria-label="Notes for this document">
               <p class="muted">Notes are saved with this document in your browser.</p>
+              <p id="note-status" role="status" aria-live="polite"></p>
               <form id="note-form">
                 <label for="note-title">Note title</label>
                 <input id="note-title" maxlength="100" placeholder="e.g. Key ideas">
@@ -121,7 +138,6 @@
                   <button type="button" class="soft" id="cancel-note" hidden>Cancel edit</button>
                 </div>
               </form>
-              <p id="note-status" role="status" aria-live="polite"></p>
               <div class="notes-heading"><h3>Saved notes</h3>
                 <button id="revise-notes" class="soft" disabled>Revise with Mariposa</button>
               </div>
@@ -130,6 +146,7 @@
           </section>
           <section class="surface lesson-card">
             <p class="eyebrow">02 · SESSION</p><h2>Explore a concept</h2>
+              <p id="ask-status" role="alert"></p>
             <div id="revision-banner" class="revision-banner" hidden>
               <span>✎ Revising your notes</span>
               <button id="exit-revision" class="text-button">Return to document</button>
@@ -142,36 +159,42 @@
               <option value="recall">Active recall · answer in my own words</option>
               <option value="explain">Get an explanation</option><option value="plan">Plan my next study activity</option></select>
               <button id="askbutton" class="primary">Ask Mariposa <span aria-hidden="true">↗</span></button>
-              <p id="ask-status" role="status" aria-live="polite" class="muted"></p>
             </form>
             <section id="recall-panel" hidden aria-label="Active recall">
               <h3>Active recall</h3>
-              <p class="muted">Explain the idea from memory before viewing the source ideas.</p>
+              <p class="muted">Explain the idea from memory before viewing the source ideas. <span id="self-review-notice">This pilot offers ungraded self-review. Compare your answer with the source.</span></p>
+              <p id="recall-status" role="status"></p>
+              <button class="primary" id="recall-continue" hidden>Continue studying</button>
+              <button class="soft" id="recall-plan" hidden>Update my plan</button>
               <p id="recall-prompt"></p>
               <form id="recall-form">
                 <label for="recall-answer">Your explanation</label>
                 <textarea id="recall-answer" minlength="10" maxlength="12000" required placeholder="Write what you remember…"></textarea>
-                <button class="primary" id="recall-submit">Compare with source</button>
+                <button class="primary" id="recall-submit">Check my recall</button>
               </form>
               <div id="recall-feedback" hidden>
-                <h4>Compare your explanation</h4><p id="recall-guidance" class="muted"></p>
-                <div id="recall-ideas"></div>
+                <h4 id="recall-verdict" tabindex="-1"></h4><p id="recall-response"></p><p id="recall-guidance" class="muted"></p>
+                <strong>From your material</strong><div id="recall-ideas"></div>
                 <p class="muted">How well could you explain it?</p>
                 <div class="note-actions">
                   <button id="recall-understood" class="soft">I could explain it</button>
                   <button id="recall-review" class="soft">I need more practice</button>
                 </div>
-                <p id="recall-status" role="status"></p>
               </div>
             </section>
             <div id="lesson" hidden>
-              <h3>Explanation</h3><div id="explanation"></div>
-              <details class="source-details"><summary>View source passages</summary><div id="sources"></div></details>
+              <section id="plan-result" hidden tabindex="-1">
+                <h3 id="plan-next"></h3><p id="plan-reason"></p>
+                <ol id="plan-steps"></ol><button id="start-plan" type="button" class="primary"></button>
+              </section>
+              <div id="lesson-evidence"><h3>Explanation</h3><div id="explanation"></div>
+              <details class="source-details"><summary>View source passages</summary><div id="sources"></div></details></div>
+              <p id="quiz-error" role="alert"></p>
+              <div id="result" hidden><h3>Feedback</h3><p id="feedback" role="status" aria-live="polite"></p><h3>Next activity</h3><p id="next"></p><button class="soft" id="quiz-plan" hidden>Update my plan</button></div>
               <div id="quiz-area"><h3>Check your understanding</h3>
-                <form id="quiz"><p id="prompt"></p><div id="options"></div><button class="primary">Submit answer</button><p id="quiz-error" class="warning" role="alert"></p></form>
+                <form id="quiz"><p id="prompt"></p><div id="options"></div><button class="primary">Submit answer</button></form>
               </div>
-              <div id="result" hidden><h3>Feedback</h3><p id="feedback" role="status" aria-live="polite"></p><h3>Next activity</h3><p id="next"></p></div>
-              <div id="plan-result" hidden><h3>Recommended activity</h3><p id="plan-next"></p><p id="plan-reason" class="muted"></p></div>
+
             </div>
           </section>
         </div>
@@ -187,8 +210,6 @@
         <div id="progress-stats" class="stats"></div>
         <h2>Recent sessions</h2><div id="progress-list" class="collection"></div>
       </section>
-      <p id="error" role="alert"></p>
-      <p id="memory-warning" class="warning" role="status" hidden></p>
     </div>
   </main>
 </div>
