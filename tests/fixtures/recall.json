@@ -1,0 +1,15 @@
+{
+  "question": "How does insulation reduce heat loss?",
+  "source": "Insulation traps air. Trapped air slows heat transfer.",
+  "cases": [
+    ["literal", "Insulation traps air. Trapped air slows heat transfer.", "Correct"],
+    ["paraphrase", "Heat travels more slowly because the insulation holds air in place.", "Correct"],
+    ["synonyms", "Pockets of enclosed air impede the flow of thermal energy.", "Correct"],
+    ["partial", "Insulation traps air.", "Partly correct"],
+    ["incorrect", "Enclosed air accelerates heat transfer.", "Needs correction"],
+    ["negation", "Trapped air does not slow heat transfer.", "Needs correction"],
+    ["reversal", "Slow heat transfer causes air to become trapped.", "Needs correction"],
+    ["unsupported", "Insulation converts heat into electricity.", "Insufficient evidence"],
+    ["missing mechanism", "Insulation traps air to slow heat transfer.", "Insufficient evidence", "Insulation comes in rolls."]
+  ]
+}

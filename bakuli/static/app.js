@@ -3,12 +3,43 @@ let materialId = null;
 let localMaterialId = null;
 let materialTitle = '';
 let lessonId = null;
+let studyEpoch = 0;
+function resetStudy() {
+  studyEpoch++;
+  lessonId=null;
+  currentLesson=null;
+  el('lesson').hidden=true;
+  closeActiveRecall();
+}
+function studyContext() {
+  const epoch=studyEpoch, server=materialId, local=localMaterialId, lesson=lessonId;
+  return () => epoch===studyEpoch && materialId===server && localMaterialId===local && lessonId===lesson;
+}
+function validatePlan(data) {
+  const plan=data?.study_plan;
+  const filled=value=>typeof value==='string' && !!value.trim();
+  if (!filled(data?.lesson_id) || !['practice','recall'].includes(plan?.goal) ||
+      !Array.isArray(plan.steps) || plan.steps.length!==3 || !plan.steps.every(filled) ||
+      !filled(plan.activity) || !filled(plan.reason) || plan.activity!==data.next_activity ||
+      plan.reason!==data.recommendation_reason || !Array.isArray(data.sections) ||
+      !Array.isArray(data.sources) || !data.sources.length || data.quiz) {
+    throw new Error('The study plan is incomplete. Please try again.');
+  }
+}
 let currentLesson = null;
 let savedMaterials = [];
 let currentDocument = null;
 let documentUrl = null;
 let textView = false;
 let revisionMode = false;
+
+function showNotice(target, message, error=false, reveal=true) {
+  const node=typeof target==='string' ? el(target) : target;
+  node.className=error ? 'warning' : 'success';
+  node.textContent=message;
+  node.hidden=false;
+  if (message && reveal) node.scrollIntoView({block:'nearest'});
+}
 
 async function request(path, options = {}) {
   el('error').textContent = '';
@@ -25,11 +56,15 @@ async function request(path, options = {}) {
 function json(data) { return {headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)}; }
 function run(action) { return async event => {
   event?.preventDefault();
-  try { await action(); } catch (error) { el('error').textContent = error.message; }
+  const origin=event?.currentTarget;
+  const target=origin?.closest?.('#notes-desk') ? 'note-status' :
+    origin?.closest?.('.source-card') ? 'source-error' : 'error';
+  if (target!=='note-status') el(target).textContent='';
+  try { await action(); } catch (error) { showNotice(target,error.message,true); }
 }; }
 function warnMemory() {
-  el('memory-warning').hidden = false;
-  el('memory-warning').textContent = 'Browser storage is unavailable. This session can continue, but its memory may not be saved.';
+  if (el('memory-warning').hidden)
+    showNotice('memory-warning','Browser storage is unavailable. This session can continue, but its memory may not be saved.',true);
 }
 async function remember(store, value) {
   try { await StudyMemory.put(store, value); } catch { warnMemory(); }
@@ -49,6 +84,10 @@ function view(name) {
 document.querySelectorAll('[data-view]').forEach(button => {
   button.onclick = () => view(button.dataset.view);
 });
+const allowPageImport=document.documentElement.dataset.urlImport==='on';
+document.querySelector('[data-source="url"]').hidden=!allowPageImport;
+el('url-notice').hidden=allowPageImport;
+el('self-review-notice').hidden=document.documentElement.dataset.recall==='model';
 document.querySelectorAll('[data-source]').forEach(button => {
   button.onclick = () => {
     const file = button.dataset.source === 'file';
@@ -58,11 +97,28 @@ document.querySelectorAll('[data-source]').forEach(button => {
     document.querySelectorAll('[data-source]').forEach(tab => tab.classList.toggle('active', tab === button));
   };
 });
+function alreadyUploaded(record) {
+  el('upload-success').hidden=true;
+  el('duplicate').replaceChildren('Already uploaded as “'+record.title+'”. ',
+    action('Open saved copy',()=>openMaterial(record)));
+  el('duplicate').hidden=false;
+  el('duplicate').scrollIntoView({block:'nearest'});
+  return false;
+}
 async function setMaterial(data, savedId = null, originalFile = null) {
+  el('duplicate').hidden=true;
+  el('upload-success').hidden=true;
+  if (!savedId) {
+    try {
+      const duplicate=await StudyMemory.addMaterial({id:data.material_id,title:data.title,text:data.text,
+        addedAt:new Date().toISOString(),characters:data.characters,file:originalFile});
+      if (duplicate) return alreadyUploaded(duplicate);
+    } catch { warnMemory(); }
+  }
   const pendingQuestion=!localMaterialId ? el('question').value : '';
   const pendingGoal=el('goal').value;
   await flushNoteDraft();
-  closeActiveRecall();
+  resetStudy();
   el('ask-status').textContent='';
   revisionMode = false;
   el('revision-banner').hidden = true;
@@ -73,6 +129,8 @@ async function setMaterial(data, savedId = null, originalFile = null) {
   if (pendingQuestion && !savedId) {
     el('question').value=pendingQuestion; el('goal').value=pendingGoal; saveWorkspaceDraft();
   }
+  el('source-error').textContent='';
+  el('material').className='success';
   el('material').textContent = 'Ready · ' + data.title;
   el('askbutton').disabled = false;
   el('lesson').hidden = true;
@@ -80,12 +138,9 @@ async function setMaterial(data, savedId = null, originalFile = null) {
   el('document-original').replaceChildren();
   el('open-document').hidden = false;
   textView = false;
-  if (!savedId) {
-    await remember('materials', {id:localMaterialId, title:data.title, text:data.text,
-      addedAt:new Date().toISOString(), characters:data.characters, file:originalFile});
-    await refreshLibrary();
-  }
+  if (!savedId) await refreshLibrary();
   showDocument();
+  return true;
 }
 function releaseDocumentUrl() {
   if (documentUrl) { URL.revokeObjectURL(documentUrl); documentUrl=null; }
@@ -158,14 +213,28 @@ el('change-source').onclick=() => {
   el('source-title').textContent=changing ? 'Add a source' : 'Current source';
 };
 window.addEventListener('pagehide',releaseDocumentUrl);
-el('file').onchange = () => { el('upload-success').hidden = true; };
+el('file').onchange = () => { el('source-error').textContent=''; el('upload-success').hidden=true; el('duplicate').hidden=true; };
 el('upload').onclick = run(async () => {
-  el('upload-success').hidden = true;
-  const file = el('file').files[0];
+  el('upload-success').hidden=true;
+  el('duplicate').hidden=true;
+  const file=el('file').files[0];
   if (!file) throw new Error('Choose a file first.');
-  const body = new FormData(); body.append('file',file);
-  await setMaterial(await request('/api/materials/file',{body}),null,file);
-  el('upload-success').hidden = false;
+  el('upload').disabled=true;
+  try {
+    // Avoid sending identical files to the server, including renamed copies.
+    let records=savedMaterials;
+    try { records=await StudyMemory.all('materials'); } catch { warnMemory(); }
+    let bytes;
+    for (const record of records) {
+      if (record.file?.size!==file.size) continue;
+      bytes ??= new Uint8Array(await file.arrayBuffer());
+      const existing=new Uint8Array(await record.file.arrayBuffer());
+      if (bytes.every((byte,i)=>byte===existing[i])) return alreadyUploaded(record);
+    }
+    const body=new FormData(); body.append('file',file);
+    const added=await setMaterial(await request('/api/materials/file',{body}),null,file);
+    if (added) showNotice('upload-success','✓ File uploaded successfully');
+  } finally { el('upload').disabled=false; }
 });
 el('addurl').onclick = run(async () => {
   await setMaterial(await request('/api/materials/url',json({url:el('url').value})));
@@ -178,7 +247,11 @@ function renderQuiz(quiz) {
   quiz.options.forEach((option,index) => {
     const label=document.createElement('label'); const input=document.createElement('input');
     input.type='radio'; input.name='answer'; input.value=index; input.required=true;
-    label.append(input,document.createTextNode(' '+option)); el('options').append(label);
+    const answer=document.createElement('span');
+    const chosen=document.createElement('small');
+    chosen.className='chosen'; chosen.textContent='✓ Selected';
+    answer.append(option,chosen);
+    label.append(input,answer); el('options').append(label);
   });
 }
 function renderSections(sections) {
@@ -188,7 +261,19 @@ function renderSections(sections) {
     const heading=document.createElement('h4'); heading.textContent=section.title;
     const paragraph=document.createElement('p'); paragraph.textContent=section.text;
     const citation=document.createElement('span'); citation.className='citation'; citation.textContent=section.source_id;
-    block.append(heading,paragraph,citation); el('explanation').append(block);
+    block.append(heading);
+    if (section.text) {
+      const label=document.createElement('small');
+      label.textContent='AI explanation · Check against the quoted source';
+      block.append(label,paragraph);
+    }
+    if (section.quote) {
+      const quote = document.createElement("blockquote");
+      quote.textContent = "“" + section.quote + "”";
+      block.append(quote);
+      citation.textContent = "From your material · " + section.source_id;
+    }
+    block.append(citation); el('explanation').append(block);
   });
 }
 const activityMessages = {
@@ -204,41 +289,66 @@ function agentSubmit(activity, errorId, action) {
   return run(async () => {
     if (processing) return;
     processing = true;
+    const epoch=studyEpoch;
     const status = el('processing');
-    const controls = document.querySelectorAll('#ask :enabled, #quiz :enabled, #recall-submit:enabled');
+    const controls = document.querySelectorAll('#ask :enabled, #quiz :enabled, #recall-submit:enabled, #revise-notes:enabled, #exit-revision:enabled');
     try {
       el(errorId).textContent = '';
       status.textContent = 'Mariposa · ' + activityMessages[activity || el('goal').value];
       controls.forEach(control => { control.disabled = true; });
       await action();
     } catch (error) {
-      el(errorId).textContent = error.message;
+      if (epoch===studyEpoch) showNotice(errorId,error.message,true);
     } finally {
-      controls.forEach(control => { control.disabled = false; });
+      controls.forEach(control => {
+        if (control.id!=='revise-notes' || epoch===studyEpoch) control.disabled=false;
+      });
       status.textContent = '';
       processing = false;
     }
   });
 }
 
+function startActivity(question,goal) {
+  if (processing) return;
+  el('question').value=question;
+  el('goal').value=goal;
+  saveWorkspaceDraft();
+  el('ask').requestSubmit();
+}
+el('quiz-plan').onclick=()=>startActivity(currentLesson.question,'plan');
+
 el('ask').onsubmit = agentSubmit(null, 'ask-status', async () => {
   if (!materialId) {
-    el('ask-status').textContent='Add a study source first, or choose Try sample material. Your question will be kept.';
-    el('source-title').scrollIntoView({behavior:'smooth',block:'center'});
+    showNotice('ask-status','Add a study source first, or choose Try sample material. Your question will be kept.',true);
     return;
   }
   el('quiz-error').textContent = '';
   const question=el('question').value, goal=el('goal').value;
   closeActiveRecall();
   if (goal==='recall') { await startActiveRecall(question); return; }
+  const current=studyContext();
   let prior={prior_attempts:0,prior_correct:0};
   try {
     const records=await StudyMemory.all('lessons');
-    records.filter(l=>l.materialId===localMaterialId && Boolean(l.revisionMode)===revisionMode).forEach(l=>{
-      prior.prior_attempts+=l.attempts; prior.prior_correct+=l.correct;
-    });
+    const normalize=q=>q.trim().toLowerCase().replace(/\s+/g,' ').replace(/[?.!]+$/,'');
+    const history=records.filter(l=>l.materialId===localMaterialId &&
+      Boolean(l.revisionMode)===revisionMode && normalize(l.question)===normalize(question) &&
+      (l.attempts || l.selfAssessment)).sort((a,b)=>b.date.localeCompare(a.date));
+    for (const lesson of history) {
+      prior.prior_attempts+=lesson.attempts;
+      prior.prior_correct+=lesson.correct;
+    }
+    if (goal==='plan' && history[0]?.selfAssessment) prior.reflection=history[0].selfAssessment;
   } catch { warnMemory(); }
+  if (!current()) return;
   const data=await request('/api/learn',json({material_id:materialId,question,goal,...prior}));
+  if (!current()) return;
+  if (goal==='plan') {
+    el('plan-result').hidden=true;
+    el('start-plan').onclick=null;
+    validatePlan(data);
+  }
   lessonId=data.lesson_id;
   renderSections(data.sections);
   document.querySelector('.source-details').open=false;
@@ -254,22 +364,37 @@ el('ask').onsubmit = agentSubmit(null, 'ask-status', async () => {
   el('plan-next').textContent=data.next_activity || '';
   el('plan-reason').textContent=data.recommendation_reason || '';
   el('result').hidden=true; el('lesson').hidden=false;
+  const plan=data.study_plan;
+  el('lesson-evidence').hidden=plan?.goal==='recall';
+  el('plan-steps').replaceChildren();
+  el('start-plan').hidden=!plan?.goal;
+  if (plan?.goal) {
+    for (const step of plan.steps) {
+      const li=document.createElement('li'); li.textContent=step; el('plan-steps').append(li);
+    }
+    el('start-plan').textContent=plan.goal==='recall' ? 'Start active recall' : 'Start practice';
+    el('start-plan').onclick=()=>startActivity(question,plan.goal);
+    el('plan-result').focus();
+  }
   currentLesson={id:lessonId,materialId:localMaterialId,materialTitle,question,goal,revisionMode,
     date:new Date().toISOString(),attempts:0,correct:0,complete:!data.quiz,nextActivity:data.next_activity || ''};
   await remember('lessons',currentLesson);
 
 });
 el('quiz').onsubmit = agentSubmit('answer', 'quiz-error', async () => {
+  const current=studyContext();
   const selected=document.querySelector('input[name=answer]:checked');
   if (!selected) throw new Error('Choose an answer first.');
   const data=await request('/api/answer',json({lesson_id:lessonId,answer:Number(selected.value)}));
-  el('feedback').textContent=data.feedback;
-  el('feedback').className=data.correct ? 'feedback-correct' : 'feedback-incorrect';
+
+  if (!current()) return;
   el('next').textContent=data.next_activity; el('result').hidden=false;
+  el('quiz-plan').hidden=Boolean(data.follow_up);
   if (data.follow_up) {
     renderQuiz(data.follow_up); el('next').textContent='Complete the follow-up question to continue.';
   } else if (data.correct) { el('quiz').hidden=true; }
   else { document.querySelectorAll('input[name=answer]').forEach(input => { input.checked=false; }); }
+  showNotice('feedback',data.feedback,!data.correct);
   if (currentLesson) {
     currentLesson.attempts += 1;
     if (data.correct) currentLesson.correct += 1;
@@ -361,7 +486,13 @@ async function refreshProgress() {
         const detail=document.createElement('details');
         const summary=document.createElement('summary'); summary.textContent='Your recall · '+lesson.selfAssessment;
         const answer=document.createElement('p'); answer.textContent=lesson.recallAnswer || '';
-        detail.append(summary,answer); card.append(detail);
+        detail.append(summary,answer);
+        if (lesson.recallFeedback) {
+          const feedback=document.createElement('p');
+          feedback.textContent=lesson.recallFeedback.verdict+' · '+lesson.recallFeedback.feedback;
+          detail.append(feedback);
+        }
+        card.append(detail);
       }
       actions.append(action('Remove record',async () => {
         if (!window.confirm('Remove this session record from this browser?')) return;
@@ -372,3 +503,12 @@ async function refreshProgress() {
   } catch { warnMemory(); }
 }
 refreshLibrary();
+
+// Surface validation above each form instead of a browser bubble below the input.
+for (const [form,status] of Object.entries({ask:'ask-status',quiz:'quiz-error',
+    'note-form':'note-status','recall-form':'recall-status','discover-form':'discover-status'})) {
+  el(form).addEventListener('invalid',event=>{
+    event.preventDefault();
+    showNotice(status,form==='quiz' ? 'Choose an answer first.' : event.target.validationMessage,true);
+  },true);
+}

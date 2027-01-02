@@ -8,14 +8,15 @@ from bs4 import BeautifulSoup
 from PIL import Image
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
+from starlette.concurrency import run_in_threadpool
 
-MAX_BYTES = 5_000_000
+from bakuli.public_web import MAX_BYTES, PageError, fetch_page
 
 
 def passages_from_text(text: str, title: str) -> list[dict[str, str]]:
-    pages = text.split("\f")
-    if sum(len(page) for page in pages) > 200_000:
+    if len(text) > 200_000 or text.count("\f") >= 500:
         raise ValueError("Please use a shorter study material.")
+    pages = text.split("\f")
     passages = []
     for page_number, page in enumerate(pages, 1):
         page = re.sub(r"\s+", " ", page).strip()
@@ -54,6 +55,8 @@ def read_file(data: bytes, filename: str) -> str:
             pages = []
             total = 0
             for page in reader.pages:
+                if len(pages) >= 500:
+                    raise ValueError("Use a PDF with at most 500 pages.")
                 text = page.extract_text() or ""
                 total += len(text)
                 if total > 200_000:
@@ -67,6 +70,8 @@ def read_file(data: bytes, filename: str) -> str:
     if extension in {"png", "jpg", "jpeg"}:
         try:
             with Image.open(io.BytesIO(data)) as image:
+                if image.width * image.height > 12_000_000:
+                    raise ValueError("Please resize the image to 12 megapixels or less.")
                 image.load()
                 buffer = io.BytesIO()
                 image.convert("RGB").save(buffer, format="PNG")
@@ -75,6 +80,8 @@ def read_file(data: bytes, filename: str) -> str:
                 capture_output=True, timeout=30, check=True,
             )
             return result.stdout.decode("utf-8")
+        except ValueError:
+            raise
         except FileNotFoundError as exc:
             raise ValueError("Image reading requires Tesseract to be installed.") from exc
         except Exception as exc:
@@ -83,22 +90,17 @@ def read_file(data: bytes, filename: str) -> str:
 
 
 async def read_url(url: str) -> str:
-    if not url.startswith(("https://", "http://")):
-        raise ValueError("Enter a full HTTP or HTTPS web page URL.")
-    async with httpx.AsyncClient(follow_redirects=True, timeout=20) as client:
-        async with client.stream("GET", url) as response:
-            response.raise_for_status()
-            data = bytearray()
-            async for chunk in response.aiter_bytes():
-                data.extend(chunk)
-                if len(data) > MAX_BYTES:
-                    raise ValueError("The web page is larger than 5 MB.")
-            content_type = response.headers.get("content-type", "")
-    if "text/html" in content_type:
-        soup = BeautifulSoup(bytes(data), "html.parser")
-        for element in soup(["script", "style", "nav", "footer"]):
-            element.decompose()
-        return soup.get_text(" ", strip=True)
-    if "text/plain" in content_type:
-        return bytes(data).decode("utf-8", errors="replace")
-    raise ValueError("Use a web page or plain-text URL.")
+    try:
+        data, content_type = await fetch_page(url)
+    except httpx.HTTPStatusError as exc:
+        raise PageError("The site did not provide this page. Try a public link or upload the text.") from exc
+    if content_type == "text/plain":
+        return data.decode("utf-8", errors="replace")
+    return await run_in_threadpool(_extract_html, data)
+
+
+def _extract_html(data: bytes) -> str:
+    soup = BeautifulSoup(data, "html.parser")
+    for element in soup(["script", "style", "nav", "footer"]):
+        element.decompose()
+    return soup.get_text(" ", strip=True)
